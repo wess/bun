@@ -1,0 +1,41 @@
+# bun_embed — the embeddable C ABI layer over Bun's runtime.
+#
+# Produces `libloaf.a` (staticlib) and `libloaf.{so,dylib}` (cdylib) exposing
+# the stable C ABI in `include/loaf.h`. The `loaf` and `loaf-sys` Rust crates
+# (github.com/wess/loaf) link this to embed Bun the way mlua embeds Lua.
+#
+# This crate depends on Bun's internal crates by path, so it must live inside
+# the Bun workspace (that is why loaf forks Bun). It intentionally does NOT
+# opt into `[lints] workspace = true`; the strict workspace lints are for
+# Bun's own code.
+[package]
+name = "bun_embed"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# `name = "loaf"` so the linker artifacts are libloaf.a / libloaf.{so,dylib},
+# which is what loaf-sys links (`cargo:rustc-link-lib=static=loaf`).
+[lib]
+name = "loaf"
+path = "lib.rs"
+crate-type = ["staticlib", "cdylib"]
+
+[dependencies]
+# The JavaScriptCore bindings and the runtime that installs Bun's globals /
+# module + transpile loader hooks. Both are needed (see bun_bin) so the
+# link-time hook statics resolve.
+bun_jsc = { workspace = true }
+bun_runtime = { workspace = true }
+bun_core = { workspace = true }
+bun_event_loop = { workspace = true }
+bun_ast = { workspace = true }
+bun_bundler = { workspace = true }
+bun_options_types = { workspace = true }
+bun_transpiler = { workspace = true }
+
+# Bun's allocator + crash handler, matching how bun_bin sets the process up.
+bun_alloc = { workspace = true }
+bun_crash_handler = { workspace = true }
+
+libc = { workspace = true }
